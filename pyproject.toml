@@ -1,0 +1,26 @@
+[project]
+name = "pcgb-trackday-watch"
+version = "1.0.0"
+description = "Watches the Porsche Club GB track day shop page and sends a push notification when a new event is published."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "selectolax>=1.0",
+]
+
+[project.scripts]
+pcgb-watch = "pcgb_watch.main:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pcgb_watch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
