@@ -9,7 +9,7 @@ On each run, the watcher:
 1. Fetches the listing page and extracts each event: URL, title and price as shown.
 2. Uses the lower-case event path, without query string or trailing slash, as the event key.
 3. Compares the keys with `state.json`. For each event it has not seen before, it fetches the event page once to read the event date, including the year.
-4. Sends one notification that lists every new event, with title, price, date and link.
+4. Sends one notification that lists every new event, with title, price, date and link. The notification has a booking button for each new event, labelled with the event's date (for example **Book 05 April**). ntfy shows at most 3 buttons, so the links in the message text cover any further events.
 5. Writes `state.json`, and the workflow commits the file if it changed.
 
 The watcher handles these cases:
@@ -84,14 +84,21 @@ To send a real test notification, set `NTFY_TOPIC` instead of `DRY_RUN`.
 Every channel in `src/pcgb_watch/notify.py` has the same method:
 
 ```python
-def send(self, title: str, body: str, url: str | None = None, priority: str = "default") -> None: ...
+def send(
+    self,
+    title: str,
+    body: str,
+    url: str | None = None,
+    priority: str = "default",
+    buttons: Sequence[Button] = (),
+) -> None: ...
 ```
 
-`priority` is `high` for new events and `default` for the initialised message and warnings. `url` is the event link when there is exactly one new event.
+`priority` is `high` for new events and `default` for the initialised message and warnings. `url` is the event link when there is exactly one new event. `buttons` holds one booking link for each new event. A channel that has no buttons can ignore `buttons`, because the message text already contains every link.
 
 To add a channel such as Pushover or Telegram:
 
-1. Add a class with a `send` method to `notify.py`. Map `priority` to the service's own priority levels.
+1. Add a class with a `send` method to `notify.py`. Map `priority` to the service's own priority levels, and `buttons` to the service's link buttons if it has them.
 2. In `notifier_from_env`, return the new class when its settings are present, for example `PUSHOVER_TOKEN` and `PUSHOVER_USER`.
 3. Add the settings as repository secrets and pass them to the **Run watcher** step in `.github/workflows/watch.yml`.
 4. Add a test in `tests/test_notify.py` that uses `httpx.MockTransport`, so the test sends no real messages.

@@ -5,7 +5,7 @@ import pytest
 
 from pcgb_watch.fetch import FetchError, FetchResult
 from pcgb_watch.main import Watcher
-from pcgb_watch.notify import ConsoleNotifier
+from pcgb_watch.notify import Button, ConsoleNotifier
 from pcgb_watch.parse import LISTING_URL
 
 APRIL = "/shop/tickets/all-track-days/silverstone-track-day-05-april"
@@ -69,6 +69,7 @@ def test_first_run_seeds_without_new_event_notification(state_path, pages):
     assert sent[0]["title"] == "PCGB watcher initialised"
     assert "Watcher initialised, 2 events tracked." in sent[0]["body"]
     assert sent[0]["priority"] == "default"
+    assert sent[0]["buttons"] == []
     state = read(state_path)
     assert set(state["events"]) == {APRIL, OCTOBER}
     assert state["events"][APRIL] == {
@@ -107,6 +108,7 @@ def test_new_event_detected(state_path, pages):
     assert note["title"] == "New PCGB track day"
     assert note["priority"] == "high"
     assert note["url"] == OCTOBER_URL
+    assert note["buttons"] == [Button("Book 05 October", OCTOBER_URL)]
     assert "Silverstone GP Circuit Track Day - 05 October" in note["body"]
     assert "£650.00 | 2027-10-05" in note["body"]
     record = read(state_path)["events"][OCTOBER]
@@ -124,6 +126,7 @@ def test_several_new_events_share_one_notification_without_click(state_path, pag
     assert len(sent) == 1
     assert sent[0]["title"] == "2 new PCGB track days"
     assert sent[0]["url"] is None
+    assert sent[0]["buttons"] == [Button("Book 05 April", APRIL_URL), Button("Book 05 October", OCTOBER_URL)]
 
 
 def test_detail_failure_still_notifies_without_date(state_path, pages):
@@ -268,3 +271,15 @@ def test_last_checked_updates_once_a_day(state_path, pages):
     assert read(state_path)["last_checked"] == "2026-12-08T10:00:00Z"
     run(state_path, pages, T0 + timedelta(hours=14))  # 00:00 on 9 December
     assert read(state_path)["last_checked"] == "2026-12-09T00:00:00Z"
+
+
+def test_button_label_without_date_in_title(state_path, pages):
+    state = seed(state_path, pages)
+    del state["events"][OCTOBER]
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    pages[LISTING_URL] = FetchResult(200, pages[LISTING_URL].text.replace(
+        "Silverstone GP Circuit Track Day - 05 October", "Silverstone Autumn Track Day"))
+
+    sent, _ = run(state_path, pages, T0 + timedelta(hours=1))
+
+    assert sent[0]["buttons"] == [Button("Book", OCTOBER_URL)]

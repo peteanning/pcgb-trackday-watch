@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .fetch import Fetcher, FetchError, FetchResult
-from .notify import Notifier, notifier_from_env
+from .notify import Button, Notifier, notifier_from_env
 from .parse import BASE_URL, LISTING_URL, Event, parse_event_date, parse_listing
 from .state import State, empty_state, from_iso, load_state, save_state, to_iso
 
@@ -68,6 +68,12 @@ def _touch(state: State, now: datetime) -> None:
     """Update last_checked once a day, which gives one keep-alive commit a day."""
     if not _same_day(state.get("last_checked"), now.date()):
         state["last_checked"] = to_iso(now)
+
+
+def _button_label(event: Event) -> str:
+    """Label from the date part of the title, for example "Book 05 April"."""
+    _, sep, tail = event.title.rpartition(" - ")
+    return f"Book {tail.strip()}" if sep and tail.strip() else "Book"
 
 
 def _format_event(event: Event, event_date: str | None) -> str:
@@ -167,8 +173,9 @@ class Watcher:
         title = "New PCGB track day" if len(new) == 1 else f"{len(new)} new PCGB track days"
         body = "\n\n".join(_format_event(e, d) for e, d in new)
         click = new[0][0].url if len(new) == 1 else None
+        buttons = [Button(_button_label(e), e.url) for e, _ in new]
         # Notify before recording, so a failed send is retried on the next run.
-        self.notifier.send(title, body, url=click, priority="high")
+        self.notifier.send(title, body, url=click, priority="high", buttons=buttons)
         now = to_iso(self.now)
         for event, event_date in new:
             state["events"][event.key] = _record(event, event_date, now)
