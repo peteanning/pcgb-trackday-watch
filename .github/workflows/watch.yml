@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2  # Node 24; no floating major tag for this action
 
       - name: Install
         run: uv sync --frozen --no-dev
