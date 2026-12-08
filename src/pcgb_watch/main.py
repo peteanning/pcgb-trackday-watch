@@ -13,7 +13,7 @@ from typing import Protocol
 
 from .fetch import Fetcher, FetchError, FetchResult
 from .notify import Notifier, notifier_from_env
-from .parse import LISTING_URL, Event, parse_event_date, parse_listing
+from .parse import BASE_URL, LISTING_URL, Event, parse_event_date, parse_listing
 from .state import State, empty_state, from_iso, load_state, save_state, to_iso
 
 ALERT_INTERVAL = timedelta(hours=24)
@@ -175,14 +175,17 @@ class Watcher:
         log.info("Notified %d new events", len(new))
 
     def _event_date(self, event: Event) -> str | None:
+        # The site redirects mixed-case event links to the lower-case path, which is
+        # the event key, so request that path directly and skip the redirect.
+        url = BASE_URL + event.key
         self.sleep(DETAIL_DELAY_SECONDS)
         try:
-            result = self.fetcher.get(event.url)
+            result = self.fetcher.get(url)
         except FetchError as exc:
-            log.warning("Could not fetch detail page %s: %s", event.url, exc)
+            log.warning("Could not fetch detail page %s: %s", url, exc)
             return None
         if result.status != 200:
-            log.warning("Detail page %s returned HTTP %d", event.url, result.status)
+            log.warning("Detail page %s returned HTTP %d", url, result.status)
             return None
         return parse_event_date(result.text)
 

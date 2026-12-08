@@ -12,6 +12,9 @@ APRIL = "/shop/tickets/all-track-days/silverstone-track-day-05-april"
 OCTOBER = "/shop/tickets/all-track-days/silverstone-track-day-05-october"
 APRIL_URL = "https://www.porscheclubgb.com/Shop/Tickets/All-Track-Days/Silverstone-Track-Day-05-April"
 OCTOBER_URL = "https://www.porscheclubgb.com/Shop/Tickets/All-Track-Days/Silverstone-Track-Day-05-October"
+# Detail pages are requested at the lower-case path, which the site serves without a redirect.
+APRIL_DETAIL = "https://www.porscheclubgb.com" + APRIL
+OCTOBER_DETAIL = "https://www.porscheclubgb.com" + OCTOBER
 T0 = datetime(2026, 12, 8, 10, 0, tzinfo=timezone.utc)
 
 
@@ -32,8 +35,8 @@ class FakeFetcher:
 def pages(listing_html, detail_html):
     return {
         LISTING_URL: FetchResult(200, listing_html),
-        APRIL_URL: FetchResult(200, detail_html),
-        OCTOBER_URL: FetchResult(200, detail_html.replace("05 April 2027", "05 October 2027")),
+        APRIL_DETAIL: FetchResult(200, detail_html),
+        OCTOBER_DETAIL: FetchResult(200, detail_html.replace("05 April 2027", "05 October 2027")),
     }
 
 
@@ -78,7 +81,7 @@ def test_first_run_seeds_without_new_event_notification(state_path, pages):
     }
     assert state["events"][OCTOBER]["event_date"] == "2027-10-05"
     assert state["last_checked"] == "2026-12-08T10:00:00Z"
-    assert len(fetcher.calls) == 3
+    assert [c[0] for c in fetcher.calls] == [LISTING_URL, APRIL_DETAIL, OCTOBER_DETAIL]
 
 
 def test_second_run_reports_no_changes(state_path, pages):
@@ -127,7 +130,7 @@ def test_detail_failure_still_notifies_without_date(state_path, pages):
     state = seed(state_path, pages)
     del state["events"][OCTOBER]
     state_path.write_text(json.dumps(state), encoding="utf-8")
-    pages[OCTOBER_URL] = FetchError("timeout")
+    pages[OCTOBER_DETAIL] = FetchError("timeout")
 
     sent, _ = run(state_path, pages, T0 + timedelta(hours=1))
 
@@ -138,7 +141,7 @@ def test_detail_failure_still_notifies_without_date(state_path, pages):
 def test_slug_reuse_after_date_has_passed(state_path, pages):
     seed(state_path, pages)
     later = datetime(2027, 4, 20, 10, 0, tzinfo=timezone.utc)
-    pages[APRIL_URL] = FetchResult(200, pages[APRIL_URL].text.replace("05 April 2027", "05 April 2028"))
+    pages[APRIL_DETAIL] = FetchResult(200, pages[APRIL_DETAIL].text.replace("05 April 2027", "05 April 2028"))
 
     sent, _ = run(state_path, pages, later)
 
