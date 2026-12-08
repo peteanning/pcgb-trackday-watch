@@ -106,6 +106,7 @@ def parse_event_date(html: str) -> str | None:
         return None
     for match in DATE_RE.finditer(root.text(separator=" ")):
         value = " ".join(match.group(1).split())
+        value = re.sub(r"\bSept\b", "Sep", value, flags=re.IGNORECASE)
         for fmt in ("%d %B %Y", "%d %b %Y"):
             try:
                 return datetime.strptime(value, fmt).date().isoformat()

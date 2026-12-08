@@ -81,5 +81,5 @@ def test_detail_date_missing():
 
 
 def test_detail_date_abbreviated_month():
-    assert parse_event_date("<p><strong>Date: </strong>5 Sept 2027</p>") is None
+    assert parse_event_date("<p><strong>Date: </strong>5 Sept 2027</p>") == "2027-09-05"
     assert parse_event_date("<p><strong>Date: </strong>5 Sep 2027</p>") == "2027-09-05"
