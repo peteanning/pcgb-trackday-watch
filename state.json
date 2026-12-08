@@ -1,0 +1,29 @@
+{
+  "events": {
+    "/shop/tickets/all-track-days/silverstone-track-day-05-april": {
+      "event_date": "2027-04-05",
+      "first_seen": "2026-12-08T16:36:47Z",
+      "last_seen": "2026-12-08T16:36:47Z",
+      "price": "£650.00",
+      "title": "Silverstone GP Circuit Track Day - 05 April",
+      "url": "https://www.porscheclubgb.com/Shop/Tickets/All-Track-Days/Silverstone-Track-Day-05-April"
+    },
+    "/shop/tickets/all-track-days/silverstone-track-day-05-october": {
+      "event_date": "2027-10-05",
+      "first_seen": "2026-12-08T16:36:47Z",
+      "last_seen": "2026-12-08T16:36:47Z",
+      "price": "£650.00",
+      "title": "Silverstone GP Circuit Track Day - 05 October",
+      "url": "https://www.porscheclubgb.com/Shop/Tickets/All-Track-Days/Silverstone-Track-Day-05-October"
+    }
+  },
+  "health": {
+    "failing_since": null,
+    "last_alert": null
+  },
+  "http": {
+    "etag": null,
+    "last_modified": null
+  },
+  "last_checked": "2026-12-08T16:36:47Z"
+}
