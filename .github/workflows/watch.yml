@@ -1,9 +1,9 @@
 name: watch
 
 on:
-  schedule:
-    # Every 30 minutes at off-peak minutes. GitHub may start scheduled runs late.
-    - cron: "17,47 * * * *"
+  # cron-job.org starts this workflow through the GitHub API at 17 and 47 minutes
+  # past each hour (see the README). GitHub's own schedule event is not used because
+  # it started only 1 of about 24 expected runs on 8 and 9 December 2026.
   workflow_dispatch:
 
 permissions:

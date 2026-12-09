@@ -1,6 +1,6 @@
 # pcgb-trackday-watch
 
-This tool checks the Porsche Club GB [All Track Days](https://www.porscheclubgb.com/shop/tickets/all-track-days) shop page every 30 minutes. When a new track day is published, it sends a push notification to your phone. It runs on a GitHub Actions schedule and stores what it has seen in `state.json` in this repository.
+This tool checks the Porsche Club GB [All Track Days](https://www.porscheclubgb.com/shop/tickets/all-track-days) shop page every 30 minutes. When a new track day is published, it sends a push notification to your phone. It runs as a GitHub Actions workflow, which [cron-job.org](https://cron-job.org) starts every 30 minutes, and stores what it has seen in `state.json` in this repository.
 
 ## What it does
 
@@ -22,7 +22,7 @@ The watcher handles these cases:
 | Fetch fails, returns a status other than 200 or 304, or the page has no events | Sends a warning on the first failure, then at most one warning every 24 hours while the failure continues. The next successful run clears the failure. |
 | Server returns `ETag` or `Last-Modified` | Sends `If-None-Match` or `If-Modified-Since` on the next run and treats 304 as "no change". The site did not send either header when this tool was written (December 2026). |
 
-The watcher updates `last_checked` and `last_seen` at most once a day. This gives one commit a day, which stops GitHub disabling the schedule after 60 days without repository activity, and keeps the history short.
+The watcher updates `last_checked` and `last_seen` at most once a day. This gives one commit a day and keeps the history short.
 
 The watcher is read-only. It does not sign in, add to the basket or submit any form, and it does not send the site's cookies back. It sends this User-Agent:
 
@@ -47,7 +47,57 @@ Each request has a 20 second timeout and up to 2 retries with back-off. The watc
 
    The run creates and commits `state.json`, and your phone receives the "PCGB watcher initialised" message.
 
-After that, the workflow runs at 17 and 47 minutes past each hour. GitHub can start scheduled runs late when it is busy. Do not schedule it more often than every 15 minutes.
+7. Set up the external schedule, as described in the next section.
+
+## Schedule the runs with cron-job.org
+
+GitHub's own `schedule` event is not reliable enough for this tool. On 8 and 9 December 2026 it started 1 of about 24 expected runs, because GitHub delays or drops scheduled runs when Actions is busy. Instead, [cron-job.org](https://cron-job.org), a free service, starts the workflow through the GitHub API at 17 and 47 minutes past each hour.
+
+Do not schedule it more often than every 15 minutes.
+
+### Create a GitHub token
+
+1. Go to [Fine-grained personal access tokens](https://github.com/settings/personal-access-tokens/new).
+2. In **Token name**, enter `cron-job.org pcgb-trackday-watch`.
+3. In **Expiration**, choose the longest period you are allowed and put a reminder in your calendar to renew the token before it expires.
+4. Under **Repository access**, select **Only select repositories** and choose `pcgb-trackday-watch`.
+5. Under **Permissions**, set **Actions** to **Read and write**. Leave all other permissions as they are. GitHub adds **Metadata: Read-only** itself.
+6. Select **Generate token** and copy the token. GitHub shows it only once.
+
+The token can start and cancel workflows in this repository and nothing else. It cannot read or change the code. Store it only in cron-job.org, never in the repository.
+
+### Create the cron job
+
+1. Sign up at [cron-job.org](https://console.cron-job.org/signup) and sign in.
+2. Select **Create cronjob**.
+3. On the **Common** tab, enter:
+   - **Title**: `pcgb-trackday-watch`
+   - **URL**: `https://api.github.com/repos/peteanning/pcgb-trackday-watch/actions/workflows/watch.yml/dispatches`
+   - **Execution schedule**: **Custom**, with **Minutes** set to 17 and 47, and every hour, day, month and weekday selected
+4. On the **Advanced** tab, enter:
+   - **Request method**: `POST`
+   - **Headers**: add these 4 headers, replacing `<TOKEN>` with the token from the previous section
+
+     | Key | Value |
+     |---|---|
+     | `Accept` | `application/vnd.github+json` |
+     | `Authorization` | `Bearer <TOKEN>` |
+     | `X-GitHub-Api-Version` | `2022-11-28` |
+     | `Content-Type` | `application/json` |
+
+   - **Request body**: `{"ref":"main"}`
+5. On the **Notifications** tab, turn on notifications for failed executions, so cron-job.org emails you if GitHub rejects the request, for example after the token expires.
+6. Select **Create**, then open the job and select **Test run**. GitHub returns `204 No Content` when it accepts the request.
+
+Check that the run started:
+
+```
+gh run list --workflow watch.yml
+```
+
+Runs started by cron-job.org show `workflow_dispatch` as the event.
+
+If cron-job.org stops calling the API, the watcher stops checking and sends no warning, because no run starts. The failure emails from cron-job.org cover the token and the GitHub API. The cron-job.org dashboard shows the history of each call.
 
 ## Run and test locally
 
@@ -130,6 +180,6 @@ If the page layout changes so that no events are found, the watcher sends a warn
 | `src/pcgb_watch/parse.py` | HTML parsing, with no network or file access |
 | `src/pcgb_watch/state.py` | reading and writing `state.json` |
 | `src/pcgb_watch/notify.py` | notification channels |
-| `src/pcgb_watch/main.py` | the check that runs on each schedule |
-| `.github/workflows/watch.yml` | scheduled run and state commit |
+| `src/pcgb_watch/main.py` | the check that runs every 30 minutes |
+| `.github/workflows/watch.yml` | the watcher run, started by cron-job.org, and the state commit |
 | `.github/workflows/test.yml` | tests on every push |
