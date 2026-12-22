@@ -58,8 +58,8 @@
     }
   },
   "health": {
-    "failing_since": "2026-12-22T17:17:24Z",
-    "last_alert": "2026-12-22T17:17:24Z"
+    "failing_since": null,
+    "last_alert": null
   },
   "http": {
     "etag": null,
